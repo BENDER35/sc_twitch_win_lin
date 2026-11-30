@@ -1,0 +1,5 @@
+# SHA256 de los artefactos de la release v1.0.0
+# SHA256 of the v1.0.0 release assets
+#------------------------------------------------------------
+eb807130211840159f9050f252a0f908f7fc25f38fe17fe929181427cf32bdcd  sc_twitch_win_lin_v1.0.0.zip
+8fc28cedde0e000ea20d322556f9b7771b4d011da1627f764d226374ba9fa52d  install_twitch.ps1
