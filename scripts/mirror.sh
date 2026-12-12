@@ -49,7 +49,9 @@ export GIT_TERMINAL_PROMPT=0
 g(){ git -c "http.https://${HOST}/.extraheader=${AUTH_HEADER}" -c credential.helper= "$@"; }
 printf '[info] destino: %s\n' "$REMOTE"
 g fetch --quiet --prune origin '+refs/heads/*:refs/remotes/source/*' '+refs/tags/*:refs/tags/*'
-g fetch --quiet --prune --no-tags "$REMOTE" '+refs/heads/*:refs/remotes/target/*' || true
+if ! g fetch --quiet --prune --no-tags "$REMOTE" '+refs/heads/*:refs/remotes/target/*'; then
+  echo "[error] no se pudo leer el destino $REMOTE (token invalido o sin permiso write_repository)" >&2; exit 1
+fi
 ref_has_marker(){ local msg; msg="$(git log -1 --format=%B "$1" 2>/dev/null || true)"; [[ "$msg" == *'[mirror-skip]'* ]]; }
 
 if [[ $VERIFY -eq 1 ]]; then
