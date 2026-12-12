@@ -36,21 +36,24 @@ case "$TARGET" in
   gitlab)
     TOKEN="$(pick_token GITLAB_TOKEN GITLAB_MIRROR_TOKEN GL_TOKEN)" || { echo "[error] Define GITLAB_TOKEN (secreto en GitHub) con write_repository" >&2; exit 1; }
     NAME="${GITLAB_REPO_NAME:-$(repo_name_from_origin)}"
-    REMOTE="https://gitlab.com/BENDER_5000/${NAME}.git"; HOST="gitlab.com"; AUTH_USER="oauth2";;
+    REMOTE_DISPLAY="https://gitlab.com/BENDER_5000/${NAME}.git"
+    REMOTE="https://oauth2:${TOKEN}@gitlab.com/BENDER_5000/${NAME}.git";;
   github)
     TOKEN="$(pick_token GH_TOKEN GITHUB_TOKEN GH_PAT)" || { echo "[error] Define GH_TOKEN (variable CI/CD en GitLab) con scope repo" >&2; exit 1; }
     NAME="${GITHUB_REPO_NAME:-$(repo_name_from_origin)}"
-    REMOTE="https://github.com/BENDER35/${NAME}.git"; HOST="github.com"; AUTH_USER="x-access-token";;
+    REMOTE_DISPLAY="https://github.com/BENDER35/${NAME}.git"
+    REMOTE="https://x-access-token:${TOKEN}@github.com/BENDER35/${NAME}.git";;
   *) usage; exit 2;;
 esac
-AUTH_B64="$(printf '%s:%s' "$AUTH_USER" "$TOKEN" | base64 | tr -d '\n')"; unset TOKEN
-AUTH_HEADER="Authorization: Basic ${AUTH_B64}"; unset AUTH_B64
+unset TOKEN
 export GIT_TERMINAL_PROMPT=0
-g(){ git -c "http.https://${HOST}/.extraheader=${AUTH_HEADER}" -c credential.helper= "$@"; }
-printf '[info] destino: %s\n' "$REMOTE"
+# Credenciales embebidas en la URL destino (funciona en GitHub Actions y GitLab CI;
+# el token queda enmascarado en los logs de ambos). Nunca se imprime $REMOTE, solo $REMOTE_DISPLAY.
+g(){ git -c credential.helper= "$@"; }
+printf '[info] destino: %s\n' "$REMOTE_DISPLAY"
 g fetch --quiet --prune origin '+refs/heads/*:refs/remotes/source/*' '+refs/tags/*:refs/tags/*'
 if ! g fetch --quiet --prune --no-tags "$REMOTE" '+refs/heads/*:refs/remotes/target/*'; then
-  echo "[error] no se pudo leer el destino $REMOTE (token invalido o sin permiso write_repository)" >&2; exit 1
+  echo "[error] no se pudo leer el destino $REMOTE_DISPLAY (token invalido o sin permiso write_repository)" >&2; exit 1
 fi
 ref_has_marker(){ local msg; msg="$(git log -1 --format=%B "$1" 2>/dev/null || true)"; [[ "$msg" == *'[mirror-skip]'* ]]; }
 
